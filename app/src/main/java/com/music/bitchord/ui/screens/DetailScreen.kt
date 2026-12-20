@@ -183,6 +183,7 @@ import com.music.bitchord.data.model.SubscriptionState
 import com.music.bitchord.data.model.UiState
 import com.music.bitchord.data.model.artworkAt
 import com.music.bitchord.data.model.durationMillis
+import com.music.bitchord.data.model.normalizedArtistName
 import com.music.bitchord.data.model.playingRowMatcher
 import com.music.bitchord.data.settings.AppSettings
 import com.music.bitchord.ui.components.DownloadedBadge
@@ -320,6 +321,34 @@ private val CREDIT_SEPARATOR = Regex(""",\s|\s&\s|\s(?:x|and|feat\.?|ft\.?|with)
 
 /** Whether this reads as several artists credited together rather than one name. */
 private fun String.looksLikeCredit() = CREDIT_SEPARATOR.containsMatchIn(this)
+
+private fun String.creditNames() = split(CREDIT_SEPARATOR).map(::normalizedArtistName).filter { it.isNotEmpty() }
+
+// The album header has names but no channel IDs. Resolve only names it actually
+// bills, never the entire first track (which may itself have a guest).
+private class AlbumCredits(header: String, songs: List<Song>) {
+    private val names = header.creditNames().toSet()
+    private val ids = buildSet<String> {
+        if (names.isEmpty()) return@buildSet
+        for (song in songs) {
+            if (normalizedArtistName(song.artist) in names) song.artistId?.takeIf { it.isNotBlank() }?.let { add(it) }
+            for (ref in song.artists) {
+                if (normalizedArtistName(ref.name) in names) ref.browseId?.takeIf { it.isNotBlank() }?.let { add(it) }
+            }
+        }
+    }
+
+    fun hasGuest(song: Song): Boolean {
+        if (names.isEmpty() || song.artist.isBlank() || song.artist == "Unknown artist") return false
+        // The displayed credit may include unlinked names. Keep the original
+        // text for rendering and use the channel to recognize alternate names.
+        return song.artist.creditNames().any { name ->
+            name !in names && song.artists.none { ref ->
+                ref.browseId?.let { it in ids } == true && normalizedArtistName(ref.name) == name
+            }
+        }
+    }
+}
 
 /**
  * Album / artist / playlist page. Rendered inside the main content area
@@ -536,7 +565,11 @@ fun DetailScreen(
     // The credit line the header shows is the artist as far as the catalogue
     // services are concerned. A browse card's subtitle sometimes omits it, in
     // which case the tracks themselves know who it is.
-    val credit = page.headerLines(songs.size).first.ifBlank { songs.firstOrNull()?.artist.orEmpty() }
+    val headerCredit = page.headerLines(songs.size).first
+    val credit = headerCredit.ifBlank { songs.firstOrNull()?.artist.orEmpty() }
+    val albumCredits = remember(page.type, headerCredit, rawSongs) {
+        if (page.type == BrowseType.ALBUM) AlbumCredits(headerCredit, rawSongs) else null
+    }
     var canvas by remember(page.browseId) { mutableStateOf<CanvasArtwork?>(null) }
     LaunchedEffect(page.browseId, page.title, credit, canvasEnabled, prioritizeSpotifyCanvas, disableSpotifyCanvas) {
         // An artist's clip is set below, by the lookup that finds it.
@@ -975,7 +1008,7 @@ fun DetailScreen(
                             trackNumber = originalTrackNumbers[song.videoId].takeIf { numbered },
                             subtitleColor = palette.onBackgroundVariant,
                             titleTint = palette.onBackground.takeIf { numbered },
-                            showSubtitle = !numbered,
+                            showSubtitle = !numbered || albumCredits?.hasGuest(song) == true,
                             compactTrailing = artworkDetail,
                             downloadedTint = downloadedTint,
                             isCurrent = isCurrent,
