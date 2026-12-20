@@ -322,6 +322,18 @@ private val CREDIT_SEPARATOR = Regex(""",\s|\s&\s|\s(?:x|and|feat\.?|ft\.?|with)
 /** Whether this reads as several artists credited together rather than one name. */
 private fun String.looksLikeCredit() = CREDIT_SEPARATOR.containsMatchIn(this)
 
+// Rank the release, not the filtered or sorted rows. Sparse counts are not a ranking.
+private fun List<Song>.popularTrackIds(): Set<String> {
+    if (size < POPULAR_MIN_TRACKS) return emptySet()
+    val counted = filter { (it.playCount ?: 0L) > 0L }
+    if (counted.size * 2 < size) return emptySet()
+    val take = (size / 3).coerceIn(1, POPULAR_MAX_TRACKS)
+    return counted.sortedByDescending { it.playCount }.take(take).mapTo(HashSet()) { it.videoId }
+}
+
+private const val POPULAR_MIN_TRACKS = 4
+private const val POPULAR_MAX_TRACKS = 5
+
 private fun String.creditNames() = split(CREDIT_SEPARATOR).map(::normalizedArtistName).filter { it.isNotEmpty() }
 
 // The album header has names but no channel IDs. Resolve only names it actually
@@ -455,6 +467,9 @@ fun DetailScreen(
     val originalTrackNumbers = remember(rawSongs) {
         val byTag = rawSongs.useTrackTags()
         rawSongs.withIndex().associate { (i, s) -> s.videoId to ((if (byTag) s.trackNumber else null) ?: (i + 1)) }
+    }
+    val popularIds = remember(rawSongs, page.type) {
+        if (page.type == BrowseType.ALBUM) rawSongs.popularTrackIds() else emptySet()
     }
     val isArtist = page.type == BrowseType.ARTIST
     val disableArtistVideo by AppSettings.disableArtistVideo.collectAsStateWithLifecycle()
@@ -1009,6 +1024,7 @@ fun DetailScreen(
                             subtitleColor = palette.onBackgroundVariant,
                             titleTint = palette.onBackground.takeIf { numbered },
                             showSubtitle = !numbered || albumCredits?.hasGuest(song) == true,
+                            popular = numbered && song.videoId in popularIds,
                             compactTrailing = artworkDetail,
                             downloadedTint = downloadedTint,
                             isCurrent = isCurrent,

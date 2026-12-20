@@ -806,9 +806,15 @@ object YtMusicRepository {
      * [albumPlaylistOf]. Otherwise the album's own rows stand.
      */
     private suspend fun albumPageOf(albumResponse: JsonObject): SongPage {
-        val metadata = pageOf(albumResponse)
+        val metadata = pageOf(albumResponse, albumCounts = true)
         val playlist = albumPlaylistOf(albumResponse, metadata.songs.size) ?: return metadata
-        return pageOf(playlist).copy(
+        // The backing playlist can have more tracks, but the album carries the counts.
+        val counts = metadata.songs.mapNotNull { song -> song.playCount?.let { song.videoId to it } }.toMap()
+        val listing = pageOf(playlist, albumCounts = true)
+        return listing.copy(
+            songs = if (counts.isEmpty()) listing.songs else listing.songs.map { song ->
+                counts[song.videoId]?.let { song.copy(playCount = it) } ?: song
+            },
             library = metadata.library,
             header = metadata.header,
             description = metadata.description,
@@ -882,14 +888,14 @@ object YtMusicRepository {
     }
 
     /** [show] is the podcast a continuation [response] pages through, if any — see [showByToken]. */
-    private fun pageOf(response: JsonObject, show: String? = null): SongPage {
+    private fun pageOf(response: JsonObject, show: String? = null, albumCounts: Boolean = false): SongPage {
         val library = InnertubeParser.parseLibraryState(response)
         val header = InnertubeParser.parseBrowseHeader(response)
         // A playlist page is scoped to its own shelf so its "Suggested
         // tracks" never read as songs the user added — see
         // parsePlaylistShelf. Anything else (album, library, history,
         // podcast) has no such shelf, and falls back to the layout-agnostic walk.
-        InnertubeParser.parsePlaylistShelf(response)?.let { shelf ->
+        InnertubeParser.parsePlaylistShelf(response, albumCounts)?.let { shelf ->
             return SongPage(shelf.songs, shelf.continuation, shelf.suggested, library, header = header)
         }
         val podcast = InnertubeParser.podcastShow(response) ?: show
@@ -899,7 +905,7 @@ object YtMusicRepository {
             // One response can name the same track twice — an album page that
             // also carries a "you might also like" shelf, say. Collecting into a
             // map used to take care of that; paging by hand means saying so.
-            songs = InnertubeParser.collectSongsDeep(response, podcast).distinctBy { it.videoId },
+            songs = InnertubeParser.collectSongsDeep(response, podcast, albumCounts).distinctBy { it.videoId },
             continuation = continuation,
             library = library,
             header = header,

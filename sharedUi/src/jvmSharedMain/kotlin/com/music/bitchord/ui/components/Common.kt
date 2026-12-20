@@ -57,6 +57,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.bitchord.ui.haptics.Haptic
 import com.music.bitchord.ui.haptics.rememberHaptics
+import com.music.bitchord.ui.icons.BitChordIcons
 import kotlin.math.abs
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -67,6 +68,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -335,6 +337,8 @@ fun SongRow(
     showSubtitle: Boolean = true,
     /** Omit the duration and place the download badge just before the overflow. */
     compactTrailing: Boolean = false,
+    /** Album-only marker in the existing track number gutter. */
+    popular: Boolean = false,
     /**
      * A control of the page's own, drawn just ahead of the ⋮ — the Cached
      * songs folder's per-track download button. Null on every other list.
@@ -363,6 +367,7 @@ fun SongRow(
             titleTint = titleTint,
             showSubtitle = showSubtitle,
             compactTrailing = compactTrailing,
+            popular = popular,
             trailing = trailing,
         )
     }
@@ -507,6 +512,7 @@ private fun SongRowContent(
     titleTint: Color? = null,
     showSubtitle: Boolean,
     compactTrailing: Boolean,
+    popular: Boolean,
     trailing: (@Composable () -> Unit)? = null,
 ) {
     val titleColor = titleTint ?: animateColorAsState(
@@ -543,6 +549,17 @@ private fun SongRowContent(
                 Modifier.width(TRACK_NUMBER_WIDTH).height(52.dp),
                 contentAlignment = Alignment.Center,
             ) {
+                if (popular) {
+                    Icon(
+                        imageVector = BitChordIcons.StarFilled,
+                        contentDescription = null,
+                        tint = subtitleColor.copy(alpha = 0.7f),
+                        modifier = Modifier
+                            .align(Alignment.CenterStart)
+                            .offset(x = -(PAGE_GUTTER / 2) - 5.dp)
+                            .size(10.dp),
+                    )
+                }
                 if (searchPlayingStyle && isCurrent && isPlaying) {
                     SearchPlayingBars(tint = activeTint.takeIf { titleTint != null })
                 } else if (isCurrent) {
