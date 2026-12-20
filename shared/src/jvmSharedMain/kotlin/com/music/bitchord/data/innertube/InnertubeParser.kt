@@ -811,6 +811,7 @@ object InnertubeParser {
             durationText = duration,
             artistId = credits.artistId ?: fallback.artistId,
             playCount = if (albumCounts) playCountOf(columns) else null,
+            trackCreditsId = if (albumCounts) trackCreditsIdOf(renderer) else null,
             artists = completeArtistCredits(artist.orEmpty(), credits.artists.ifEmpty { fallback.artists }),
             albumId = credits.albumId ?: fallback.albumId,
             albumName = credits.albumName ?: fallback.albumName,
@@ -1852,6 +1853,14 @@ object InnertubeParser {
     /** One unit of an episode's runtime — "2 hr", "43 min", "10 sec". */
     private val RUNTIME_PART = Regex("""(\d+)\s*(hours?|hr|min|sec)""", RegexOption.IGNORE_CASE)
     private val PLAY_COUNT = Regex("""([\d][\d.,]*)\s*([KMB])?(?:\s+(plays|views))?""", RegexOption.IGNORE_CASE)
+
+    private fun trackCreditsIdOf(renderer: JsonObject): String? =
+        renderer.o("menu").o("menuRenderer").a("items").orEmpty()
+            .mapNotNull { item ->
+                item.o("menuNavigationItemRenderer").o("navigationEndpoint").o("browseEndpoint")
+                    .s("browseId")?.takeIf { it.startsWith("MPTC") && it.length > 4 }
+            }
+            .distinct().singleOrNull()
 
     private fun playCountOf(columns: List<JsonElement>): Long? {
         for (column in columns.drop(1)) {

@@ -156,6 +156,8 @@ data class Song(
     val feedbackToken: String? = null,
     /** YouTube Music's album-row count, not the listener's own history. */
     val playCount: Long? = null,
+    /** Album-row song credits endpoint, shared by alternate video IDs for a recording. */
+    val trackCreditsId: String? = null,
 ) {
     /** Legacy derived property: true if and only if [queueTier] is [QueueTier.AUTOPLAY]. */
     val fromAutoplay: Boolean get() = queueTier == QueueTier.AUTOPLAY

@@ -39,6 +39,26 @@ import kotlinx.serialization.json.JsonObject
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 
+// An album and its backing playlist can use different video IDs for the same recording.
+// Only share counts on a one-to-one credits match, never by title or track position.
+internal fun List<Song>.withAlbumPlayCounts(album: List<Song>): List<Song> {
+    if (album.none { it.playCount != null }) return this
+    val byVideo = album.associateBy { it.videoId }
+    val listingIds = mapTo(HashSet()) { it.videoId }
+    val byCredits = album.groupBy { it.trackCreditsId }
+    val occurrences = groupingBy { it.trackCreditsId }.eachCount()
+    return map { song ->
+        val direct = byVideo[song.videoId]
+        val credit = song.trackCreditsId
+        val count = when {
+            direct != null -> direct.playCount
+            song.playCount != null || credit == null || occurrences[credit] != 1 -> null
+            else -> byCredits[credit]?.singleOrNull()?.takeUnless { it.videoId in listingIds }?.playCount
+        }
+        if (count == null) song else song.copy(playCount = count)
+    }
+}
+
 /** Suspend API over Innertube. Every call returns a Result so the UI can show a real error. */
 object YtMusicRepository {
 
@@ -809,12 +829,9 @@ object YtMusicRepository {
         val metadata = pageOf(albumResponse, albumCounts = true)
         val playlist = albumPlaylistOf(albumResponse, metadata.songs.size) ?: return metadata
         // The backing playlist can have more tracks, but the album carries the counts.
-        val counts = metadata.songs.mapNotNull { song -> song.playCount?.let { song.videoId to it } }.toMap()
         val listing = pageOf(playlist, albumCounts = true)
         return listing.copy(
-            songs = if (counts.isEmpty()) listing.songs else listing.songs.map { song ->
-                counts[song.videoId]?.let { song.copy(playCount = it) } ?: song
-            },
+            songs = listing.songs.withAlbumPlayCounts(metadata.songs),
             library = metadata.library,
             header = metadata.header,
             description = metadata.description,
