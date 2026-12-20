@@ -555,8 +555,7 @@ private fun SongRowContent(
                         contentDescription = null,
                         tint = subtitleColor.copy(alpha = 0.7f),
                         modifier = Modifier
-                            .align(Alignment.CenterStart)
-                            .offset(x = -(PAGE_GUTTER / 2) - 5.dp)
+                            .offset(x = -PAGE_GUTTER)
                             .size(10.dp),
                     )
                 }
