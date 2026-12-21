@@ -2581,7 +2581,7 @@ private fun TrackAnalysisState.localizedLabel(): String = when (this) {
 /** Mochord: round glass plate behind the transport buttons. */
 private fun Modifier.mochordGlass(): Modifier = this
     .clip(CircleShape)
-    .background(Color.White.copy(alpha = 0.12f))
+    .background(Color.White.copy(alpha = 0.04f))
     .border(
         1.dp,
         Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.45f), Color.White.copy(alpha = 0.08f))),

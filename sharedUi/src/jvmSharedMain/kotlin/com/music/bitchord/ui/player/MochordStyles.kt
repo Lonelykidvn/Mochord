@@ -28,8 +28,8 @@ internal var mochordStyle by mutableIntStateOf(1)
 private val mochordNames = listOf("BitChord", "Flagship", "Turntable", "Full vision", "iPod", "Bedside", "Poster", "Timeline")
 
 private fun Modifier.plate(shape: Shape) = clip(shape)
-    .background(Color.White.copy(alpha = 0.13f))
-    .border(1.dp, Color.White.copy(alpha = 0.3f), shape)
+    .background(Color.White.copy(alpha = 0.04f))
+    .border(1.dp, Color.White.copy(alpha = 0.55f), shape)
 
 private fun mochordTime(ms: Long) = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
 
