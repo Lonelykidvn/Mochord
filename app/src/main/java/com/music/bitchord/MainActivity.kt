@@ -1,5 +1,6 @@
 package com.music.bitchord
 
+import androidx.compose.ui.draw.paint
 import android.Manifest
 import android.content.Context
 import android.content.Intent
@@ -3149,6 +3150,17 @@ private fun BitChordApp(
                                 } else {
                                     Modifier
                                 },
+                            )
+                            // Mochord wallpaper, inside the layer the glass samples.
+                            .fillMaxSize()
+                            .paint(
+                                androidx.compose.ui.res.painterResource(
+                                        if (MaterialTheme.colorScheme.background.red > 0.5f) com.music.bitchord.R.drawable.mochord_bg_light
+                                        else com.music.bitchord.R.drawable.mochord_bg,
+                                    ),
+                                sizeToIntrinsics = false,
+                                contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                                alpha = 0.75f,
                             ),
                         label = "content",
                     ) { destination ->
