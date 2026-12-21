@@ -145,7 +145,7 @@ android {
         create("dev") {
             dimension = "env"
             applicationId = "com.mochord.music"
-            resValue("string", "app_name", "Mohord")
+            resValue("string", "app_name", "Mochord")
         }
         create("prod") {
             dimension = "env"
