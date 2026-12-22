@@ -103,11 +103,13 @@ fun OnboardingScreen(
     onFinish: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var page by rememberSaveable { mutableIntStateOf(PAGE_NAME) }
+    var page by rememberSaveable { mutableIntStateOf(PAGE_CONNECT) }
     var name by rememberSaveable { mutableStateOf(initialName) }
     val focusManager = LocalFocusManager.current
+    // Mochord: no name page; a default party name is saved instead.
+    LaunchedEffect(Unit) { if (initialName.isBlank()) onNameChosen("Mochord") }
 
-    BackHandler(enabled = page == PAGE_CONNECT) { page = PAGE_NAME }
+    BackHandler(enabled = false) { page = PAGE_NAME }
     // "Sign in with Google" goes through the app's own sign-in WebView, raised
     // over this page; the account landing is what ends the welcome.
     LaunchedEffect(signedIn, page) {
@@ -264,7 +266,7 @@ private fun ColumnScope.ConnectPage(
     onSkip: () -> Unit,
 ) {
     Spacer(Modifier.height(16.dp))
-    BackButton(onBack)
+    Spacer(Modifier.height(36.dp))
     Spacer(Modifier.height(20.dp))
     Title(stringResource(R.string.onboarding_connect_title))
     Spacer(Modifier.height(14.dp))
