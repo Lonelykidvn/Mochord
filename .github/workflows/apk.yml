@@ -9,6 +9,8 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - name: Add Mochord icons
+        run: if [ -f mochord_icons.zip ]; then unzip -o mochord_icons.zip && python3 add_icons.py; fi
       - uses: gradle/actions/setup-gradle@v4
       - run: chmod +x gradlew
       - run: ./gradlew assembleDevDebug
@@ -16,3 +18,4 @@ jobs:
         with:
           name: mochord-apk
           path: app/build/outputs/apk/dev/debug/*.apk
+          
