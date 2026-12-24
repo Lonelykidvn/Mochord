@@ -33,7 +33,7 @@ import com.music.bitchord.data.model.Song
 import kotlinx.coroutines.delay
 
 internal var mochordStyle by mutableIntStateOf(1)
-private val mochordNames = listOf("BitChord", "Flagship", "Turntable", "Full vision", "iPod", "Bedside", "Poster", "Timeline", "Neumorphic", "Arc", "Card")
+private val mochordNames = listOf("BitChord", "Neumorphic", "Arc", "Card")
 
 private fun Modifier.plate(shape: Shape) = clip(shape)
     .background(Color.White.copy(alpha = 0.04f))
@@ -67,17 +67,6 @@ internal fun MochordPlayer(
 ) {
     val frac = if (duration > 0) (pos.toFloat() / duration).coerceIn(0f, 1f) else 0f
     var studio by remember { mutableStateOf(false) }
-    var angle by remember { mutableFloatStateOf(0f) }
-    LaunchedEffect(playing) {
-        var last = withFrameNanos { it }
-        while (playing) {
-            val now = withFrameNanos { it }
-            angle = (angle + (now - last) / 1e9f * 30f) % 360f
-            last = now
-        }
-    }
-    var clock by remember { mutableStateOf(java.util.Calendar.getInstance()) }
-    LaunchedEffect(Unit) { while (true) { delay(1000); clock = java.util.Calendar.getInstance() } }
 
     val cover: @Composable (Modifier) -> Unit = { AsyncImage(art, null, it, contentScale = ContentScale.Crop) }
     val controls: @Composable () -> Unit = {
@@ -109,9 +98,10 @@ internal fun MochordPlayer(
         }
     }
 
-    Box(Modifier.fillMaxSize().background(if (style == 8) Color(0xFF26292D) else Color.Black).pointerInput(preview) { if (!preview) detectTapGestures(onLongPress = { studio = true }) }) {
-        if (style in 1..7) cover(Modifier.fillMaxSize().blur(60.dp).alpha(if (style == 3) 1f else 0.4f))
-        if (style == 3) cover(Modifier.fillMaxSize())
+    Box(Modifier.fillMaxSize().background(Color(0xFF0B0B0F)).pointerInput(preview) { if (!preview) detectTapGestures(onLongPress = { studio = true }) }) {
+        cover(Modifier.fillMaxSize().blur(90.dp).alpha(0.65f))
+        Box(Modifier.fillMaxSize().background(Brush.radialGradient(listOf(Color.White.copy(alpha = 0.16f), Color.Transparent), center = Offset(300f, 200f), radius = 1100f)))
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.45f)))))
         Column(
             Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -119,70 +109,6 @@ internal fun MochordPlayer(
             Spacer(Modifier.height(12.dp))
             when (style) {
                 1 -> {
-                    Spacer(Modifier.weight(1f))
-                    cover(Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(24.dp)))
-                    Spacer(Modifier.weight(1f))
-                    title(); bar(); controls()
-                }
-                2 -> {
-                    Spacer(Modifier.weight(1f))
-                    Box(Modifier.fillMaxWidth().aspectRatio(1f), Alignment.Center) {
-                        Box(Modifier.fillMaxSize().graphicsLayerRotate(angle).clip(CircleShape).background(Color(0xFF0C0C0C)), Alignment.Center) {
-                            Canvas(Modifier.fillMaxSize()) {
-                                for (k in 0..8) drawCircle(Color.White.copy(alpha = 0.08f), size.minDimension / 2 * (0.62f + k * 0.04f), style = androidx.compose.ui.graphics.drawscope.Stroke(2f))
-                            }
-                            cover(Modifier.fillMaxSize(0.56f).clip(CircleShape))
-                            Box(Modifier.size(14.dp).background(Color.LightGray, CircleShape))
-                        }
-                        Canvas(Modifier.fillMaxSize()) {
-                            val pivot = Offset(size.width * 0.93f, size.height * 0.05f)
-                            val tip = Offset(size.width * if (playing) 0.76f else 0.95f, size.height * 0.6f)
-                            drawLine(Color.LightGray, pivot, tip, 8.dp.toPx(), StrokeCap.Round)
-                            drawCircle(Color.Gray, 16.dp.toPx(), pivot)
-                        }
-                    }
-                    Spacer(Modifier.weight(1f))
-                    title(); bar(); controls()
-                }
-                3 -> { Spacer(Modifier.weight(1f)); title(); bar(); controls() }
-                4 -> {
-                    Column(Modifier.fillMaxWidth().background(Color(0xFFEDEDED), RoundedCornerShape(12.dp)).padding(14.dp)) {
-                        Row {
-                            cover(Modifier.size(110.dp))
-                            Column(Modifier.padding(start = 12.dp)) {
-                                Text(song.title, color = Color.Black, fontWeight = FontWeight.Bold, maxLines = 2)
-                                Text(song.artist, color = Color.DarkGray, maxLines = 1)
-                            }
-                        }
-                        Text(mochordTime(pos) + " / " + mochordTime(duration), color = Color.Black, fontSize = 12.sp)
-                        Box(Modifier.fillMaxWidth(frac).height(6.dp).background(Color(0xFF2F7BE5)))
-                    }
-                    Spacer(Modifier.weight(1f))
-                    Box(Modifier.size(270.dp).plate(CircleShape)) {
-                        Box(Modifier.align(Alignment.TopCenter).padding(8.dp)) { Btn("≡", onClick = onMenu) }
-                        Box(Modifier.align(Alignment.CenterStart).padding(8.dp)) { Btn("◀◀", onClick = onPrevious) }
-                        Box(Modifier.align(Alignment.CenterEnd).padding(8.dp)) { Btn("▶▶", onClick = onNext) }
-                        Box(Modifier.align(Alignment.Center)) { Btn(if (playing) "❚❚" else "▶", 96.dp, onPlayPause) }
-                    }
-                    Spacer(Modifier.weight(1f))
-                }
-                5 -> {
-                    title(); controls()
-                    Spacer(Modifier.weight(1f))
-                    for (n in listOf(java.util.Calendar.HOUR_OF_DAY, java.util.Calendar.MINUTE)) {
-                        Text("%02d".format(clock.get(n)), color = Color.White, fontSize = 130.sp, fontWeight = FontWeight.Bold)
-                    }
-                    Spacer(Modifier.weight(1f))
-                }
-                6 -> {
-                    cover(Modifier.fillMaxWidth().aspectRatio(1.3f).clip(RoundedCornerShape(20.dp)))
-                    Spacer(Modifier.weight(1f))
-                    val line = lyrics?.lastOrNull { it.timeMs <= pos }?.text
-                    Text(line?.takeIf { it.isNotBlank() } ?: song.title, color = Color.White, fontSize = 36.sp, lineHeight = 44.sp, fontWeight = FontWeight.Black, modifier = Modifier.fillMaxWidth())
-                    Spacer(Modifier.weight(1f))
-                    title(); controls()
-                }
-                8 -> {
                     Box(Modifier.fillMaxWidth(0.6f).aspectRatio(1f).clip(CircleShape).border(10.dp, Color(0xFF1A1C1F), CircleShape)) { cover(Modifier.fillMaxSize()) }
                     Spacer(Modifier.height(12.dp))
                     Text(song.title, color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold, maxLines = 1)
@@ -196,7 +122,7 @@ internal fun MochordPlayer(
                         RoundBtn("▶▶", 64.dp, Color(0xFF2B2E33), onNext)
                     }
                 }
-                9 -> {
+                2 -> {
                     var d by remember { mutableStateOf<Float?>(null) }
                     Box(Modifier.fillMaxWidth().aspectRatio(0.95f)) {
                         cover(Modifier.align(Alignment.TopCenter).fillMaxWidth(0.62f).fillMaxHeight(0.86f)
@@ -233,7 +159,7 @@ internal fun MochordPlayer(
                         Text("☰", color = Color.White, fontSize = 22.sp, modifier = Modifier.clickable(onClick = onMenu))
                     }
                 }
-                10 -> {
+                3 -> {
                     var big by remember { mutableStateOf(false) }
                     val cardBg = Color(0xFF1C1C1E); val orange = Color(0xFFFF7A3D)
                     if (!big) Box(Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(32.dp))) {
@@ -261,21 +187,6 @@ internal fun MochordPlayer(
                         }
                         LyricsView(Modifier.weight(1f).fillMaxWidth(), lyrics, pos)
                     }
-                }
-                else -> {
-                    title()
-                    Box(
-                        Modifier.weight(1f).fillMaxWidth().plate(RoundedCornerShape(24.dp))
-                            .pointerInput(Unit) { detectTapGestures { onSeek((it.y / size.height).coerceIn(0f, 1f)) } },
-                    ) {
-                        Box(Modifier.fillMaxWidth().fillMaxHeight(frac).background(Color(0x668FB0AC)))
-                        Column(Modifier.padding(20.dp)) {
-                            Text(mochordTime(pos), color = Color.White, fontSize = 72.sp, fontWeight = FontWeight.Black)
-                            Text(mochordTime(duration), color = Color.LightGray, fontSize = 56.sp, fontWeight = FontWeight.Black)
-                        }
-                    }
-                    Spacer(Modifier.height(16.dp))
-                    controls()
                 }
             }
         }
@@ -331,24 +242,23 @@ private fun NeoBar(frac: Float, pos: Long, dur: Long, onSeek: (Float) -> Unit, g
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun MochordStudio(current: Int, onSet: (Int) -> Unit, onClose: () -> Unit, preview: @Composable (Int) -> Unit) {
-    val st = rememberPagerState(current) { mochordNames.size }
+    val st = rememberPagerState(current - 1) { 3 }
     Column(Modifier.fillMaxSize().background(Color(0xF2000000)).pointerInput(Unit) { detectTapGestures {} }
         .statusBarsPadding().navigationBarsPadding().padding(vertical = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Text("Kiểu giao diện", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-        Text(mochordNames[st.currentPage], color = Color.LightGray, fontSize = 13.sp)
+        Text(mochordNames[st.currentPage + 1], color = Color.LightGray, fontSize = 13.sp)
         HorizontalPager(st, Modifier.weight(1f).fillMaxWidth(), contentPadding = PaddingValues(horizontal = 64.dp), pageSpacing = 16.dp) { i ->
             Box(Modifier.fillMaxSize().padding(vertical = 16.dp).clip(RoundedCornerShape(28.dp)).background(Color(0xFF111111))) {
-                if (i == 0) Text("BitChord\n(giao diện gốc)", color = Color.White, textAlign = TextAlign.Center, modifier = Modifier.align(Alignment.Center))
-                else BoxWithConstraints(Modifier.fillMaxSize(), Alignment.TopCenter) {
+                BoxWithConstraints(Modifier.fillMaxSize(), Alignment.TopCenter) {
                     val sc = minOf(maxWidth.value / 360f, maxHeight.value / 760f)
-                    Box(Modifier.requiredSize(360.dp, 760.dp).graphicsLayer { scaleX = sc; scaleY = sc; transformOrigin = TransformOrigin(0.5f, 0f) }) { preview(i) }
+                    Box(Modifier.requiredSize(360.dp, 760.dp).graphicsLayer { scaleX = sc; scaleY = sc; transformOrigin = TransformOrigin(0.5f, 0f) }) { preview(i + 1) }
                 }
                 Box(Modifier.matchParentSize().pointerInput(Unit) { detectTapGestures {} })
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             Text("Đóng", color = Color.White, modifier = Modifier.plate(RoundedCornerShape(50)).clickable(onClick = onClose).padding(horizontal = 32.dp, vertical = 12.dp))
-            Text("Đặt", color = Color.Black, fontWeight = FontWeight.Bold, modifier = Modifier.background(Color.White, RoundedCornerShape(50)).clickable { onSet(st.currentPage) }.padding(horizontal = 40.dp, vertical = 12.dp))
+            Text("Đặt", color = Color.Black, fontWeight = FontWeight.Bold, modifier = Modifier.background(Color.White, RoundedCornerShape(50)).clickable { onSet(st.currentPage + 1) }.padding(horizontal = 40.dp, vertical = 12.dp))
         }
     }
 }
