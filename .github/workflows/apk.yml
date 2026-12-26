@@ -9,6 +9,12 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - name: Locate update files
+        run: |
+          for f in apply_update.py apply_liquid.py bitchord-1.12.patch; do
+            p=$(find . -name "$f" -not -path './.git/*' | head -1)
+            [ -n "$p" ] && [ "$p" != "./$f" ] && cp "$p" . || true
+          done
       - name: Apply BitChord 1.12 update
         run: python3 apply_update.py
       - name: Liquid glass for settings, account sheet and update dialog
