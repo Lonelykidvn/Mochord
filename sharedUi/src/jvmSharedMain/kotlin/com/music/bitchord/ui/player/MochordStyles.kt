@@ -103,10 +103,11 @@ internal fun MochordPlayer(
         Box(Modifier.fillMaxSize().background(Brush.radialGradient(listOf(Color.White.copy(alpha = 0.16f), Color.Transparent), center = Offset(300f, 200f), radius = 1100f)))
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.45f)))))
         Column(
-            Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(24.dp),
+            Modifier.fillMaxSize().then(if (style == 2) Modifier else Modifier.statusBarsPadding()).navigationBarsPadding()
+                .padding(start = 24.dp, end = 24.dp, bottom = 24.dp, top = if (style == 2) 0.dp else 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Spacer(Modifier.height(12.dp))
+            if (style != 2) Spacer(Modifier.height(12.dp))
             when (style) {
                 1 -> {
                     Box(Modifier.fillMaxWidth(0.6f).aspectRatio(1f).clip(CircleShape).border(10.dp, Color(0xFF1A1C1F), CircleShape)) { cover(Modifier.fillMaxSize()) }
@@ -124,17 +125,17 @@ internal fun MochordPlayer(
                 }
                 2 -> {
                     var d by remember { mutableStateOf<Float?>(null) }
-                    Box(Modifier.fillMaxWidth().aspectRatio(0.95f)) {
-                        cover(Modifier.align(Alignment.TopCenter).fillMaxWidth(0.62f).fillMaxHeight(0.86f)
-                            .clip(RoundedCornerShape(topStartPercent = 8, topEndPercent = 8, bottomEndPercent = 50, bottomStartPercent = 50)))
+                    Box(Modifier.fillMaxWidth().aspectRatio(0.88f)) {
+                        cover(Modifier.align(Alignment.TopCenter).fillMaxWidth(0.74f).fillMaxHeight(0.86f)
+                            .clip(RoundedCornerShape(topStartPercent = 0, topEndPercent = 0, bottomEndPercent = 50, bottomStartPercent = 50)))
                         Canvas(Modifier.matchParentSize().pointerInput(Unit) {
-                            val cw = size.width * 0.62f; val cx = size.width / 2f; val cy = size.height * 0.86f - cw / 2f
+                            val cw = size.width * 0.74f; val cx = size.width / 2f; val cy = size.height * 0.86f - cw / 2f
                             detectDragGestures(onDragEnd = { d?.let(onSeek); d = null }) { ch, _ ->
                                 val dx = ch.position.x - cx; val dy = ch.position.y - cy
                                 d = if (dy < 0f) (if (dx < 0f) 0f else 1f) else ((PI - atan2(dy, dx)) / PI).toFloat().coerceIn(0f, 1f)
                             }
                         }) {
-                            val cw = size.width * 0.62f; val cx = size.width / 2f; val cy = size.height * 0.86f - cw / 2f
+                            val cw = size.width * 0.74f; val cx = size.width / 2f; val cy = size.height * 0.86f - cw / 2f
                             val r = cw / 2f + 18.dp.toPx(); val f = d ?: frac
                             val tl = Offset(cx - r, cy - r); val sz = androidx.compose.ui.geometry.Size(2 * r, 2 * r)
                             drawArc(Color(0x33FFFFFF), 180f, -180f, false, tl, sz, style = androidx.compose.ui.graphics.drawscope.Stroke(3.dp.toPx(), cap = StrokeCap.Round))
