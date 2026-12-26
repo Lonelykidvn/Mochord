@@ -10,9 +10,9 @@ jobs:
           distribution: temurin
           java-version: '17'
       - name: Apply BitChord 1.12 update
-        run: if [ -f apply_update.py ]; then python3 apply_update.py; fi
+        run: python3 apply_update.py
       - name: Liquid glass for settings, account sheet and update dialog
-        run: if [ -f apply_liquid.py ]; then python3 apply_liquid.py; fi
+        run: python3 apply_liquid.py
       - name: Add Mochord icons
         run: if [ -f mochord_icons.zip ]; then unzip -o mochord_icons.zip && python3 add_icons.py; fi
       - uses: gradle/actions/setup-gradle@v4
