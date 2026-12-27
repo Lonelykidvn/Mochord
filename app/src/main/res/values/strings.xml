@@ -1656,4 +1656,27 @@
     <string name="karaoke_reason_too_slow_untimed">Too slow to keep up with playback</string>
     <string name="connect_download_pc">Download BitChord for PC</string>
     <string name="connect_download_pc_subtitle">The desktop app, free on GitHub</string>
+    <!-- Mochord app icons (merged from mochord_icons.zip) -->
+    <string name="app_icon_mc_purple" translatable="false">Tím 3D</string>
+    <string name="app_icon_mc_neon" translatable="false">Neon</string>
+    <string name="app_icon_mc_mono" translatable="false">Đen trắng</string>
+    <string name="app_icon_mc_watercolor" translatable="false">Màu nước</string>
+    <string name="app_icon_mc_gradient" translatable="false">Gradient</string>
+    <string name="app_icon_mc_glass" translatable="false">Liquid Glass</string>
+    <string name="app_icon_mc_synthwave" translatable="false">Synthwave</string>
+    <string name="app_icon_mc_gold" translatable="false">Vàng</string>
+    <string name="app_icon_mc_glitch" translatable="false">Glitch</string>
+    <string name="app_icon_mc_retro" translatable="false">Retro</string>
+    <string name="app_icon_mc_chrome" translatable="false">Chrome</string>
+    <string name="app_icon_mc_outline" translatable="false">Nét mảnh</string>
+    <string name="app_icon_mc_tech" translatable="false">Công nghệ</string>
+    <string name="app_icon_mc_cute" translatable="false">Dễ thương</string>
+    <string name="app_icon_mc_vintage" translatable="false">Cổ điển</string>
+    <string name="app_icon_mc_hologram" translatable="false">Hologram</string>
+    <string name="app_icon_mc_wood" translatable="false">Gỗ</string>
+    <string name="app_icon_mc_graffiti" translatable="false">Graffiti</string>
+    <string name="app_icon_mc_riso" translatable="false">Riso</string>
+    <string name="app_icon_mc_lowpoly" translatable="false">Low Poly</string>
+    <string name="app_icon_mc_wave" translatable="false">Sóng âm</string>
+    <string name="app_icon_mc_rosegold" translatable="false">Vàng hồng</string>
 </resources>
