@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="automix_same_album">Automix within same album</string>
+    <string name="automix_same_album_subtitle">Automix same album</string>
+    <string name="christmas_playlist">Christmas playlist</string>
+    <string name="connect_download_pc">Download for PC</string>
+    <string name="connect_download_pc_subtitle">Get the desktop app</string>
+    <string name="karaoke_reason_32bit">Not supported on 32-bit devices</string>
+    <string name="karaoke_reason_cores">Not enough CPU cores</string>
+    <string name="karaoke_reason_low_ram">Not supported on low-RAM devices</string>
+    <string name="karaoke_reason_memory">Not enough memory</string>
+    <string name="karaoke_reason_too_slow">Device is too slow</string>
+    <string name="karaoke_reason_too_slow_untimed">Device is too slow</string>
+    <string name="karaoke_setting_vocals_only">Vocals only</string>
+    <string name="lock_screen">Lock screen</string>
+    <string name="lock_screen_animated_artwork">Animated artwork</string>
+    <string name="lock_screen_animated_artwork_subtitle">Lock screen animated artwork</string>
+    <string name="lock_screen_clock">Clock</string>
+    <string name="lock_screen_clock_compact">Compact</string>
+    <string name="lock_screen_clock_large">Large</string>
+    <string name="lock_screen_clock_subtitle">Lock screen clock</string>
+    <string name="lock_screen_flashlight">Flashlight</string>
+    <string name="lock_screen_footer">Customize the lock screen player.</string>
+    <string name="lock_screen_keep_awake">Keep screen awake</string>
+    <string name="lock_screen_keep_awake_subtitle">Lock screen keep awake</string>
+    <string name="lock_screen_open_app">Open app</string>
+    <string name="lock_screen_player">Lock screen player</string>
+    <string name="lock_screen_player_permission">Permission required</string>
+    <string name="lock_screen_player_permission_subtitle">Tap to grant permission</string>
+    <string name="lock_screen_player_subtitle">Lock screen player</string>
+    <string name="lock_screen_quick_actions">Quick actions</string>
+    <string name="lock_screen_quick_actions_subtitle">Lock screen quick actions</string>
+    <string name="lock_screen_tall_artwork">Tall artwork</string>
+    <string name="lock_screen_tall_artwork_subtitle">Lock screen tall artwork</string>
+    <string name="lock_screen_when_paused">Show when paused</string>
+    <string name="lock_screen_when_paused_subtitle">Lock screen when paused</string>
+    <string name="smart_track_buffering">Smart track buffering</string>
+    <string name="smart_track_buffering_subtitle">Preload upcoming tracks</string>
+</resources>
