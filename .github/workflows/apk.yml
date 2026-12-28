@@ -11,7 +11,7 @@ jobs:
           java-version: '17'
       - name: Locate update files
         run: |
-          for f in apply_update2.py apply_liquid.py bitchord-1.12.patch; do
+          for f in apply_update2.py apply_liquid2.py bitchord-1.12.patch; do
             if [ ! -f "$f" ]; then
               p=$(find . -name "$f" -not -path './.git/*' | head -1)
               [ -n "$p" ] && cp "$p" . || true
@@ -21,8 +21,8 @@ jobs:
         run: if [ -f mochord_icons.zip ]; then unzip -o mochord_icons.zip -x app/src/main/res/values/strings.xml && python3 add_icons.py; fi
       - name: Apply BitChord 1.12 update
         run: python3 apply_update2.py
-      - name: Liquid glass for settings, account sheet and update dialog
-        run: python3 apply_liquid.py
+      - name: Liquid glass v2
+        run: python3 apply_liquid2.py
       - uses: gradle/actions/setup-gradle@v4
       - run: chmod +x gradlew
       - run: ./gradlew assembleDevDebug
