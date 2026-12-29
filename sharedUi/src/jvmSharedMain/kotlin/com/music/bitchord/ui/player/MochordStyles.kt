@@ -19,7 +19,9 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.*
+import androidx.compose.animation.core.*
 import androidx.compose.foundation.gestures.*
+import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.foundation.lazy.*
 import androidx.compose.foundation.pager.*
 import androidx.compose.ui.text.style.TextAlign
@@ -33,6 +35,12 @@ import com.music.bitchord.data.model.Song
 import kotlinx.coroutines.delay
 
 internal var mochordStyle by mutableIntStateOf(1)
+
+/** Filled in by the app: marks the player's background as the thing glass samples. Null = no glass. */
+val LocalMochordRecord = staticCompositionLocalOf<((Modifier) -> Modifier)?> { null }
+
+/** Filled in by the app: liquid glass over that background. Null = a plain translucent plate. */
+val LocalMochordGlass = staticCompositionLocalOf<(@Composable (Modifier, CornerBasedShape) -> Modifier)?> { null }
 private val mochordNames = listOf("BitChord", "Neumorphic", "Arc", "Card")
 
 private fun Modifier.plate(shape: Shape) = clip(shape)
@@ -64,9 +72,9 @@ internal fun MochordPlayer(
     onPlayPause: () -> Unit, onNext: () -> Unit, onPrevious: () -> Unit,
     onSeek: (Float) -> Unit, onMenu: () -> Unit,
     style: Int = mochordStyle, preview: Boolean = false,
+    shuffle: Boolean = false, repeatMode: Int = 0, onShuffle: () -> Unit = {}, onRepeat: () -> Unit = {},
 ) {
     val frac = if (duration > 0) (pos.toFloat() / duration).coerceIn(0f, 1f) else 0f
-    var studio by remember { mutableStateOf(false) }
 
     val cover: @Composable (Modifier) -> Unit = { AsyncImage(art, null, it, contentScale = ContentScale.Crop) }
     val controls: @Composable () -> Unit = {
@@ -98,29 +106,47 @@ internal fun MochordPlayer(
         }
     }
 
-    Box(Modifier.fillMaxSize().background(Color(0xFF0B0B0F)).pointerInput(preview) { if (!preview) detectTapGestures(onLongPress = { studio = true }) }) {
-        cover(Modifier.fillMaxSize().blur(90.dp).alpha(0.65f))
-        Box(Modifier.fillMaxSize().background(Brush.radialGradient(listOf(Color.White.copy(alpha = 0.16f), Color.Transparent), center = Offset(300f, 200f), radius = 1100f)))
-        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.45f)))))
+    Box(Modifier.fillMaxSize().background(Color(0xFF0B0B0F))) {
+        val record = LocalMochordRecord.current
+        Box(Modifier.fillMaxSize().then(if (record != null && !preview) record(Modifier) else Modifier)) {
+            cover(Modifier.fillMaxSize().blur(90.dp).alpha(0.65f))
+            Box(Modifier.fillMaxSize().background(Brush.radialGradient(listOf(Color.White.copy(alpha = 0.16f), Color.Transparent), center = Offset(300f, 200f), radius = 1100f)))
+            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.45f)))))
+        }
         Column(
-            Modifier.fillMaxSize().then(if (style == 2) Modifier else Modifier.statusBarsPadding()).navigationBarsPadding()
-                .padding(start = 24.dp, end = 24.dp, bottom = 24.dp, top = if (style == 2) 0.dp else 24.dp),
+            Modifier.fillMaxSize().then(if (style == 1 || style == 2) Modifier else Modifier.statusBarsPadding()).navigationBarsPadding()
+                .padding(start = if (style == 1) 0.dp else 24.dp, end = if (style == 1) 0.dp else 24.dp, bottom = 24.dp, top = if (style == 1 || style == 2) 0.dp else 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            if (style != 2) Spacer(Modifier.height(12.dp))
+            if (style != 1 && style != 2) Spacer(Modifier.height(12.dp))
             when (style) {
                 1 -> {
-                    Box(Modifier.fillMaxWidth(0.6f).aspectRatio(1f).clip(CircleShape).border(10.dp, Color(0xFF1A1C1F), CircleShape)) { cover(Modifier.fillMaxSize()) }
-                    Spacer(Modifier.height(12.dp))
-                    Text(song.title, color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                    Text(song.artist, color = Color.Gray, fontSize = 15.sp, maxLines = 1)
-                    LyricsView(Modifier.weight(1f).fillMaxWidth(), lyrics, pos)
-                    NeoBar(frac, pos, duration, onSeek, listOf(Color(0xFFFF4D12), Color(0xFFF5B93A)), true)
-                    Spacer(Modifier.height(16.dp))
-                    Row(Modifier.fillMaxWidth(), Arrangement.SpaceEvenly, Alignment.CenterVertically) {
-                        RoundBtn("◀◀", 64.dp, Color(0xFF2B2E33), onPrevious)
-                        RoundBtn(if (playing) "❚❚" else "▶", 84.dp, Color(0xFFFF4D12), onPlayPause)
-                        RoundBtn("▶▶", 64.dp, Color(0xFF2B2E33), onNext)
+                    var rendered by remember(song.videoId) { mutableStateOf(false) }
+                    val isMv = !preview && showsMusicVideo(song)
+                    Box(
+                        Modifier.fillMaxWidth().aspectRatio(16f / 9f)
+                            .graphicsLayer { shape = RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp); clip = true }
+                            .background(Color.Black),
+                    ) {
+                        cover(Modifier.fillMaxSize())
+                        if (isMv) MusicVideoSurface(videoId = song.videoId, modifier = Modifier.fillMaxSize(), onRenderedChanged = { rendered = it })
+                        Box(Modifier.fillMaxWidth().height(72.dp).background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.45f), Color.Transparent))))
+                    }
+                    Column(Modifier.fillMaxWidth().weight(1f).padding(horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        LyricsView(Modifier.weight(1f).fillMaxWidth().padding(start = 24.dp), lyrics, pos)
+                        Text(song.title, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                        Text(song.artist, color = Color(0xCCFFFFFF), fontSize = 14.sp, maxLines = 1)
+                        WavyBar(frac, pos, duration, playing, onSeek)
+                        Spacer(Modifier.height(10.dp))
+                        Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+                            val hot = Color(0xFFFF7A3D)
+                            GlassBtn("⇄", 38.dp, !preview, onShuffle, labelColor = if (shuffle) hot else Color.White)
+                            GlassBtn(if (repeatMode == 1) "↻¹" else "↻", 38.dp, !preview, onRepeat, labelColor = if (repeatMode != 0) hot else Color.White)
+                            GlassBtn("◀◀", 54.dp, !preview, onPrevious)
+                            GlassBtn(if (playing) "❚❚" else "▶", 74.dp, !preview, onPlayPause, Color(0xFFFF5A1F).copy(alpha = 0.40f))
+                            GlassBtn("▶▶", 54.dp, !preview, onNext)
+                            GlassBtn("⋯", 38.dp, !preview, onMenu)
+                        }
                     }
                 }
                 2 -> {
@@ -191,9 +217,7 @@ internal fun MochordPlayer(
                 }
             }
         }
-        if (studio && !preview) MochordStudio(style, { mochordStyle = it; studio = false }, { studio = false }) { i ->
-            MochordPlayer(song, art, playing, pos, duration, lyrics, {}, {}, {}, {}, {}, style = i, preview = true)
-        }
+        if (!preview) MochordRail(style, Modifier.align(Alignment.CenterStart))
     }
 }
 
@@ -260,6 +284,60 @@ private fun MochordStudio(current: Int, onSet: (Int) -> Unit, onClose: () -> Uni
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             Text("Đóng", color = Color.White, modifier = Modifier.plate(RoundedCornerShape(50)).clickable(onClick = onClose).padding(horizontal = 32.dp, vertical = 12.dp))
             Text("Đặt", color = Color.Black, fontWeight = FontWeight.Bold, modifier = Modifier.background(Color.White, RoundedCornerShape(50)).clickable { onSet(st.currentPage + 1) }.padding(horizontal = 40.dp, vertical = 12.dp))
+        }
+    }
+}
+
+@Composable
+private fun GlassBtn(label: String, size: Dp, glassOn: Boolean, onClick: () -> Unit, tint: Color = Color.Unspecified, labelColor: Color = Color.White) {
+    val glass = LocalMochordGlass.current
+    val base = Modifier.size(size)
+    val surface = if (glassOn && glass != null) glass(base, CircleShape) else base.plate(CircleShape)
+    Box(surface.then(if (tint != Color.Unspecified) Modifier.background(tint, CircleShape) else Modifier).clip(CircleShape).clickable(onClick = onClick), Alignment.Center) {
+        Text(label, color = labelColor, fontSize = (size.value * 0.34f).coerceIn(15f, 24f).sp)
+    }
+}
+
+@Composable
+private fun WavyBar(frac: Float, pos: Long, dur: Long, playing: Boolean, onSeek: (Float) -> Unit) {
+    var d by remember { mutableStateOf<Float?>(null) }
+    val ph by rememberInfiniteTransition(label = "wave").animateFloat(
+        0f, (2 * PI).toFloat(), infiniteRepeatable(tween(1500, easing = LinearEasing)), label = "phase",
+    )
+    Column(Modifier.padding(vertical = 6.dp)) {
+        Canvas(
+            Modifier.fillMaxWidth().height(40.dp)
+                .pointerInput(Unit) { detectTapGestures { onSeek((it.x / size.width).coerceIn(0f, 1f)) } }
+                .pointerInput(Unit) { detectHorizontalDragGestures(onDragEnd = { d?.let(onSeek); d = null }) { c, _ -> d = (c.position.x / size.width).coerceIn(0f, 1f) } },
+        ) {
+            val w = size.width; val cy = size.height / 2f; val x = w * (d ?: frac)
+            val amp = (if (playing) 7.dp else 2.dp).toPx(); val len = 30.dp.toPx(); val step = 3.dp.toPx()
+            val k = (2 * PI).toFloat() / len
+            drawLine(Color(0x44FFFFFF), Offset(x, cy), Offset(w, cy), 4.dp.toPx(), StrokeCap.Round)
+            val path = Path(); path.moveTo(0f, cy + amp * sin(ph))
+            var px = 0f
+            while (px < x) { px = (px + step).coerceAtMost(x); path.lineTo(px, cy + amp * sin(px * k + ph)) }
+            drawPath(path, Brush.horizontalGradient(listOf(Color(0xFFFF4D12), Color(0xFFF5B93A))),
+                style = androidx.compose.ui.graphics.drawscope.Stroke(5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+            val ky = cy + amp * sin(x * k + ph)
+            drawCircle(Color.White, 10.dp.toPx(), Offset(x, ky)); drawCircle(Color(0xFFF5B93A), 5.dp.toPx(), Offset(x, ky))
+        }
+        Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
+            Text(mochordTime(pos), color = Color(0xCCFFFFFF), fontSize = 12.sp); Text(mochordTime(dur), color = Color(0xCCFFFFFF), fontSize = 12.sp)
+        }
+    }
+}
+
+/** Three players, one tap each, down the left edge (replaces the long-press switcher). */
+@Composable
+private fun MochordRail(style: Int, modifier: Modifier) {
+    Column(modifier.padding(start = 6.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        listOf("◉", "◠", "▣").forEachIndexed { i, glyph ->
+            val on = style == i + 1
+            Box(
+                Modifier.size(32.dp).clip(CircleShape).background(if (on) Color.White else Color(0x44FFFFFF)).clickable { mochordStyle = i + 1 },
+                Alignment.Center,
+            ) { Text(glyph, color = if (on) Color.Black else Color.White, fontSize = 15.sp) }
         }
     }
 }
