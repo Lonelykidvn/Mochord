@@ -80,10 +80,37 @@ def menu():  # IosMenu.kt: the song / context menu panel becomes liquid glass
         'import com.music.bitchord.ui.components.backdrop.effects.lens\n', 'import com.music.bitchord.ui.components.backdrop.highlight.Highlight\n', 'import android.os.Build\n'])
     wr(p, t); return True
 
+def player_glass():  # MainActivity.kt: give the Mochord player a recorded background and liquid glass over it
+    p = J + 'MainActivity.kt'; t = rd(p)
+    if 'LocalMochordGlass provides' in t: return False
+    pat = re.compile(r'(\n)(\s*)(CompositionLocalProvider\(\n\s*LocalOverscrollFactory provides iosOverscrollFactory,\n\s*LocalLiquidGlassEnabled provides liquidGlassEnabled,\n\s*LocalAppBackdrop provides appBackdrop,\n)')
+    m = pat.search(t); assert m and len(pat.findall(t)) == 1, 'provider block'
+    i = m.group(2)
+    new = ('\n' + i + 'val mochordBackdrop = rememberLayerBackdrop()\n'
+        + i + 'val mochordRecord = remember(mochordBackdrop) { { m: Modifier -> m.layerBackdrop(mochordBackdrop) } }\n'
+        + i + 'val mochordGlass = remember<@Composable (Modifier, CornerBasedShape) -> Modifier>(mochordBackdrop) {\n'
+        + i + '    { m, shape -> m.liquidGlass(shape, Color.White.copy(alpha = 0.10f), mochordBackdrop) }\n' + i + '}\n'
+        + i + m.group(3) + i + '    LocalMochordRecord provides mochordRecord,\n' + i + '    LocalMochordGlass provides mochordGlass,\n')
+    t = t[:m.start()] + new + t[m.end():]
+    t = add_imports(t, 'import com.music.bitchord.ui.components.backdrop.backdrops.layerBackdrop\n', [
+        'import com.music.bitchord.ui.player.LocalMochordGlass\n', 'import com.music.bitchord.ui.player.LocalMochordRecord\n',
+        'import androidx.compose.foundation.shape.CornerBasedShape\n', 'import com.music.bitchord.ui.components.liquidGlass\n'])
+    wr(p, t); return True
+
+def player_hook():  # NowPlayingScreen.kt: pass shuffle / repeat to the Mochord player
+    p = 'sharedUi/src/jvmSharedMain/kotlin/com/music/bitchord/ui/player/NowPlayingScreen.kt'; t = rd(p)
+    if 'onShuffle = onToggleShuffle' in t: return False
+    old = 'onPlayPause, onNext, onPrevious, onSeekFraction, onOpenMenu,\n        )'
+    assert t.count(old) == 1, 'MochordPlayer call'
+    wr(p, t.replace(old, 'onPlayPause, onNext, onPrevious, onSeekFraction, onOpenMenu,\n            shuffle = shuffleEnabled, repeatMode = repeatMode, onShuffle = onToggleShuffle, onRepeat = onCycleRepeat,\n        )'))
+    return True
+
 part('liquid core', liquid_core)
 part('wallpaper layer', wallpaper_layer)
 part('settings cards', settings)
 part('account sheet', dialog('ui/components/AccountProfileSelector.kt'))
 part('update dialog', dialog('ui/components/UpdateAvailableDialog.kt'))
 part('song menu', menu)
+part('player glass', player_glass)
+part('player shuffle/repeat', player_hook)
 print('Liquid glass v2 done')
