@@ -106,7 +106,12 @@ internal fun MochordPlayer(
         }
     }
 
-    Box(Modifier.fillMaxSize().background(Color(0xFF0B0B0F))) {
+    // Long-press anywhere empty on the player to open the player picker.
+    var picking by remember { mutableStateOf(false) }
+    Box(
+        Modifier.fillMaxSize().background(Color(0xFF0B0B0F))
+            .pointerInput(preview) { if (!preview) detectTapGestures(onLongPress = { picking = true }) },
+    ) {
         val record = LocalMochordRecord.current
         Box(Modifier.fillMaxSize().then(if (record != null && !preview) record(Modifier) else Modifier)) {
             cover(Modifier.fillMaxSize().blur(90.dp).alpha(0.65f))
@@ -133,7 +138,7 @@ internal fun MochordPlayer(
                         Box(Modifier.fillMaxWidth().height(72.dp).background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.45f), Color.Transparent))))
                     }
                     Column(Modifier.fillMaxWidth().weight(1f).padding(horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                        LyricsView(Modifier.weight(1f).fillMaxWidth().padding(start = 24.dp), lyrics, pos)
+                        LyricsView(Modifier.weight(1f).fillMaxWidth(), lyrics, pos)
                         Text(song.title, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                         Text(song.artist, color = Color(0xCCFFFFFF), fontSize = 14.sp, maxLines = 1)
                         WavyBar(frac, pos, duration, playing, onSeek)
@@ -217,7 +222,16 @@ internal fun MochordPlayer(
                 }
             }
         }
-        if (!preview) MochordRail(style, Modifier.align(Alignment.CenterStart))
+        if (picking) {
+            PlayerBackHandler(enabled = true) { picking = false }
+            MochordStudio(style, onSet = { mochordStyle = it; picking = false }, onClose = { picking = false }) { i ->
+                MochordPlayer(
+                    song, art, playing, pos, duration, lyrics,
+                    onPlayPause, onNext, onPrevious, onSeek, onMenu,
+                    style = i, preview = true,
+                )
+            }
+        }
     }
 }
 
@@ -267,23 +281,26 @@ private fun NeoBar(frac: Float, pos: Long, dur: Long, onSeek: (Float) -> Unit, g
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun MochordStudio(current: Int, onSet: (Int) -> Unit, onClose: () -> Unit, preview: @Composable (Int) -> Unit) {
-    val st = rememberPagerState(current - 1) { 3 }
+    val st = rememberPagerState(current) { mochordNames.size }
     Column(Modifier.fillMaxSize().background(Color(0xF2000000)).pointerInput(Unit) { detectTapGestures {} }
         .statusBarsPadding().navigationBarsPadding().padding(vertical = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Text("Kiểu giao diện", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-        Text(mochordNames[st.currentPage + 1], color = Color.LightGray, fontSize = 13.sp)
+        Text(mochordNames[st.currentPage], color = Color.LightGray, fontSize = 13.sp)
         HorizontalPager(st, Modifier.weight(1f).fillMaxWidth(), contentPadding = PaddingValues(horizontal = 64.dp), pageSpacing = 16.dp) { i ->
             Box(Modifier.fillMaxSize().padding(vertical = 16.dp).clip(RoundedCornerShape(28.dp)).background(Color(0xFF111111))) {
                 BoxWithConstraints(Modifier.fillMaxSize(), Alignment.TopCenter) {
                     val sc = minOf(maxWidth.value / 360f, maxHeight.value / 760f)
-                    Box(Modifier.requiredSize(360.dp, 760.dp).graphicsLayer { scaleX = sc; scaleY = sc; transformOrigin = TransformOrigin(0.5f, 0f) }) { preview(i + 1) }
+                    Box(Modifier.requiredSize(360.dp, 760.dp).graphicsLayer { scaleX = sc; scaleY = sc; transformOrigin = TransformOrigin(0.5f, 0f) }) {
+                        if (i == 0) Text("BitChord\n(giao diện gốc)", color = Color.White, textAlign = TextAlign.Center, modifier = Modifier.align(Alignment.Center))
+                        else preview(i)
+                    }
                 }
-                Box(Modifier.matchParentSize().pointerInput(Unit) { detectTapGestures {} })
+                // Tapping a preview selects that player.
+                Box(Modifier.matchParentSize().clickable { onSet(i) })
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        Row {
             Text("Đóng", color = Color.White, modifier = Modifier.plate(RoundedCornerShape(50)).clickable(onClick = onClose).padding(horizontal = 32.dp, vertical = 12.dp))
-            Text("Đặt", color = Color.Black, fontWeight = FontWeight.Bold, modifier = Modifier.background(Color.White, RoundedCornerShape(50)).clickable { onSet(st.currentPage + 1) }.padding(horizontal = 40.dp, vertical = 12.dp))
         }
     }
 }
@@ -324,20 +341,6 @@ private fun WavyBar(frac: Float, pos: Long, dur: Long, playing: Boolean, onSeek:
         }
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
             Text(mochordTime(pos), color = Color(0xCCFFFFFF), fontSize = 12.sp); Text(mochordTime(dur), color = Color(0xCCFFFFFF), fontSize = 12.sp)
-        }
-    }
-}
-
-/** Three players, one tap each, down the left edge (replaces the long-press switcher). */
-@Composable
-private fun MochordRail(style: Int, modifier: Modifier) {
-    Column(modifier.padding(start = 6.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        listOf("◉", "◠", "▣").forEachIndexed { i, glyph ->
-            val on = style == i + 1
-            Box(
-                Modifier.size(32.dp).clip(CircleShape).background(if (on) Color.White else Color(0x44FFFFFF)).clickable { mochordStyle = i + 1 },
-                Alignment.Center,
-            ) { Text(glyph, color = if (on) Color.Black else Color.White, fontSize = 15.sp) }
         }
     }
 }
