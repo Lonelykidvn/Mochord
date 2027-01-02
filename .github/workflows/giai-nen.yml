@@ -1,0 +1,20 @@
+name: Giai nen widget
+on:
+  push:
+    branches: [main]
+    paths: [widget-main.zip, .github/workflows/giai-nen.yml]
+permissions:
+  contents: write
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          unzip -o widget-main.zip
+          rm -f widget-main.zip widget-file-da-sua.zip app/src/main/java/com/music/bitchord/widget/MediaWidgetPill.kt
+          git config user.name github-actions
+          git config user.email github-actions@github.com
+          git add -A
+          git commit -m "Widget kinh mo"
+          git push
