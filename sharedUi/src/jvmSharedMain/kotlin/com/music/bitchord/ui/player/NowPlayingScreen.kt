@@ -1000,6 +1000,9 @@ fun NowPlayingScreen(
         MochordPlayer(
             song, remoteArt, isPlaying, position.positionMs, durationMs, lyrics,
             onPlayPause, onNext, onPrevious, onSeekFraction, onOpenMenu,
+            liked = likeStatus == LikeStatus.LIKE, onLike = onToggleLike,
+            shuffle = shuffleEnabled, repeatMode = repeatMode,
+            onShuffle = onToggleShuffle, onRepeat = onCycleRepeat,
         )
         return
     }

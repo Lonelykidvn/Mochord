@@ -25,6 +25,10 @@ import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.foundation.lazy.*
 import androidx.compose.foundation.pager.*
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.material3.Icon
+import com.music.bitchord.ui.icons.BitChordIcons
 import coil3.compose.AsyncImage
 import kotlin.math.PI
 import kotlin.math.atan2
@@ -41,7 +45,7 @@ val LocalMochordRecord = staticCompositionLocalOf<((Modifier) -> Modifier)?> { n
 
 /** Filled in by the app: liquid glass over that background. Null = a plain translucent plate. */
 val LocalMochordGlass = staticCompositionLocalOf<(@Composable (Modifier, CornerBasedShape) -> Modifier)?> { null }
-private val mochordNames = listOf("BitChord", "Neumorphic", "Arc", "Card")
+private val mochordNames = listOf("BitChord", "Neumorphic", "Arc", "Vòng tròn")
 
 private fun Modifier.plate(shape: Shape) = clip(shape)
     .background(Color.White.copy(alpha = 0.04f))
@@ -73,6 +77,7 @@ internal fun MochordPlayer(
     onSeek: (Float) -> Unit, onMenu: () -> Unit,
     style: Int = mochordStyle, preview: Boolean = false,
     shuffle: Boolean = false, repeatMode: Int = 0, onShuffle: () -> Unit = {}, onRepeat: () -> Unit = {},
+    liked: Boolean = false, onLike: () -> Unit = {},
 ) {
     val frac = if (duration > 0) (pos.toFloat() / duration).coerceIn(0f, 1f) else 0f
 
@@ -119,11 +124,11 @@ internal fun MochordPlayer(
             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.45f)))))
         }
         Column(
-            Modifier.fillMaxSize().then(if (style == 1 || style == 2) Modifier else Modifier.statusBarsPadding()).navigationBarsPadding()
-                .padding(start = if (style == 1) 0.dp else 24.dp, end = if (style == 1) 0.dp else 24.dp, bottom = 24.dp, top = if (style == 1 || style == 2) 0.dp else 24.dp),
+            Modifier.fillMaxSize().then(if (style != 0) Modifier else Modifier.statusBarsPadding()).navigationBarsPadding()
+                .padding(start = if (style == 2) 24.dp else 0.dp, end = if (style == 2) 24.dp else 0.dp, bottom = if (style == 3) 0.dp else 24.dp, top = if (style != 0) 0.dp else 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            if (style != 1 && style != 2) Spacer(Modifier.height(12.dp))
+            if (style == 0) Spacer(Modifier.height(12.dp))
             when (style) {
                 1 -> {
                     var rendered by remember(song.videoId) { mutableStateOf(false) }
@@ -191,33 +196,25 @@ internal fun MochordPlayer(
                         Text("☰", color = Color.White, fontSize = 22.sp, modifier = Modifier.clickable(onClick = onMenu))
                     }
                 }
-                3 -> {
-                    var big by remember { mutableStateOf(false) }
-                    val cardBg = Color(0xFF1C1C1E); val orange = Color(0xFFFF7A3D)
-                    if (!big) Box(Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(32.dp))) {
-                        cover(Modifier.fillMaxSize())
-                        Box(Modifier.align(Alignment.TopEnd).padding(14.dp)) { Btn("⋯", 40.dp, onMenu) }
-                    }
-                    Spacer(Modifier.height(10.dp))
-                    Column(Modifier.fillMaxWidth().background(cardBg, RoundedCornerShape(28.dp)).padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(song.title, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                        Text(song.artist, color = Color.Gray, fontSize = 14.sp, maxLines = 1)
-                        NeoBar(frac, pos, duration, onSeek, listOf(orange, orange), false)
-                        Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-                            Text("⇄", color = Color.White, fontSize = 20.sp)
-                            RoundBtn("◀◀", 48.dp, Color(0xFF2C2C2E), onPrevious)
-                            Box(Modifier.width(96.dp).height(52.dp).background(Color(0xFF2C2C2E), RoundedCornerShape(50)).clickable(onClick = onPlayPause), Alignment.Center) { Text(if (playing) "❚❚" else "▶", color = Color.White) }
-                            RoundBtn("▶▶", 48.dp, Color(0xFF2C2C2E), onNext)
-                            Text("↻", color = Color.White, fontSize = 20.sp)
+                3 -> Box(Modifier.fillMaxSize()) {
+                    // Full-bleed cover; lyrics sit on top of it, the dial at the bottom.
+                    cover(Modifier.fillMaxSize())
+                    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
+                        0f to Color.Black.copy(alpha = 0.6f), 0.18f to Color.Transparent,
+                        0.38f to Color.Black.copy(alpha = 0.15f), 0.68f to Color.Black.copy(alpha = 0.75f), 1f to Color.Black,
+                    )))
+                    Box(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 12.dp, vertical = 10.dp)) {
+                        Column(Modifier.align(Alignment.Center).padding(horizontal = 48.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(song.title, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(song.artist, color = Color(0xB3FFFFFF), fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                        Box(Modifier.align(Alignment.CenterEnd).size(40.dp).clip(CircleShape).clickable(onClick = onMenu), Alignment.Center) {
+                            Text("⋯", color = Color.White, fontSize = 22.sp)
                         }
                     }
-                    Spacer(Modifier.height(10.dp))
-                    Column(Modifier.fillMaxWidth().then(if (big) Modifier.weight(1f) else Modifier.height(150.dp)).background(cardBg, RoundedCornerShape(28.dp)).padding(16.dp)) {
-                        Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
-                            Text("Lyrics", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                            Text("⤢", color = Color.White, fontSize = 20.sp, modifier = Modifier.clickable { big = !big })
-                        }
-                        LyricsView(Modifier.weight(1f).fillMaxWidth(), lyrics, pos)
+                    Column(Modifier.align(Alignment.BottomCenter).fillMaxSize(), verticalArrangement = Arrangement.Bottom) {
+                        LyricsView(Modifier.fillMaxWidth().fillMaxHeight(0.34f).padding(horizontal = 24.dp), lyrics, pos, TextAlign.Center)
+                        DialControls(frac, pos, duration, playing, shuffle, repeatMode, liked, onSeek, onPlayPause, onNext, onPrevious, onShuffle, onRepeat, onLike)
                     }
                 }
             }
@@ -238,7 +235,7 @@ internal fun MochordPlayer(
 private fun Modifier.graphicsLayerRotate(deg: Float) = rotate(deg)
 
 @Composable
-private fun LyricsView(modifier: Modifier, lyrics: List<LyricLine>?, pos: Long) {
+private fun LyricsView(modifier: Modifier, lyrics: List<LyricLine>?, pos: Long, align: TextAlign = TextAlign.Start) {
     val ls = lyrics.orEmpty()
     if (ls.isEmpty()) { Box(modifier, Alignment.Center) { Text("Chưa có lời bài hát", color = Color.Gray, fontSize = 14.sp) }; return }
     val cur = ls.indexOfLast { it.timeMs <= pos }.coerceAtLeast(0)
@@ -247,33 +244,7 @@ private fun LyricsView(modifier: Modifier, lyrics: List<LyricLine>?, pos: Long) 
     LazyColumn(modifier, st, contentPadding = PaddingValues(vertical = 24.dp)) {
         itemsIndexed(ls) { i, l ->
             Text(l.text, color = if (i == cur) Color.White else Color(0x88FFFFFF), fontSize = if (i == cur) 22.sp else 17.sp,
-                fontWeight = FontWeight.Bold, modifier = Modifier.padding(vertical = 5.dp))
-        }
-    }
-}
-
-@Composable
-private fun RoundBtn(label: String, size: Dp, bg: Color, onClick: () -> Unit) {
-    Box(Modifier.size(size).shadow(10.dp, CircleShape).background(bg, CircleShape).clickable(onClick = onClick), Alignment.Center) {
-        Text(label, color = Color.White, fontSize = 18.sp)
-    }
-}
-
-@Composable
-private fun NeoBar(frac: Float, pos: Long, dur: Long, onSeek: (Float) -> Unit, grad: List<Color>, ring: Boolean) {
-    var d by remember { mutableStateOf<Float?>(null) }
-    Column(Modifier.padding(vertical = 6.dp)) {
-        Canvas(Modifier.fillMaxWidth().height(28.dp)
-            .pointerInput(Unit) { detectTapGestures { onSeek((it.x / size.width).coerceIn(0f, 1f)) } }
-            .pointerInput(Unit) { detectHorizontalDragGestures(onDragEnd = { d?.let(onSeek); d = null }) { c, _ -> d = (c.position.x / size.width).coerceIn(0f, 1f) } }) {
-            val y = size.height / 2; val x = size.width * (d ?: frac)
-            drawLine(Color(0xFF16181B), Offset(0f, y), Offset(size.width, y), 6.dp.toPx(), StrokeCap.Round)
-            drawLine(Brush.horizontalGradient(grad), Offset(0f, y), Offset(x, y), 4.dp.toPx(), StrokeCap.Round)
-            if (ring) drawCircle(Color(0xFF16181B), 11.dp.toPx(), Offset(x, y))
-            drawCircle(grad.last(), 6.dp.toPx(), Offset(x, y))
-        }
-        Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
-            Text(mochordTime(pos), color = Color.Gray, fontSize = 12.sp); Text(mochordTime(dur), color = Color.Gray, fontSize = 12.sp)
+                fontWeight = FontWeight.Bold, textAlign = align, modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp))
         }
     }
 }
@@ -343,4 +314,69 @@ private fun WavyBar(frac: Float, pos: Long, dur: Long, playing: Boolean, onSeek:
             Text(mochordTime(pos), color = Color(0xCCFFFFFF), fontSize = 12.sp); Text(mochordTime(dur), color = Color(0xCCFFFFFF), fontSize = 12.sp)
         }
     }
+}
+
+/** Bottom dial: progress arc, like, time, shuffle/repeat and the big round play button. */
+@Composable
+private fun DialControls(
+    frac: Float, pos: Long, dur: Long, playing: Boolean, shuffle: Boolean, repeatMode: Int, liked: Boolean,
+    onSeek: (Float) -> Unit, onPlayPause: () -> Unit, onNext: () -> Unit, onPrevious: () -> Unit,
+    onShuffle: () -> Unit, onRepeat: () -> Unit, onLike: () -> Unit,
+) {
+    var drag by remember { mutableStateOf<Float?>(null) }
+    val seek by rememberUpdatedState(onSeek)
+    val blue = Color(0xFF3D4BFF)
+    Box(Modifier.fillMaxWidth().navigationBarsPadding().height(280.dp)) {
+        Canvas(Modifier.matchParentSize().pointerInput(Unit) {
+            fun at(p: Offset): Float {
+                var a = Math.toDegrees(atan2(p.y - 230.dp.toPx(), p.x - size.width / 2f).toDouble()).toFloat()
+                if (a < 0f) a += 360f
+                return ((a - 210f) / 120f).coerceIn(0f, 1f)
+            }
+            detectDragGestures(
+                onDragStart = { drag = at(it) },
+                onDragEnd = { drag?.let { seek(it) }; drag = null },
+                onDragCancel = { drag = null },
+            ) { change, _ -> drag = at(change.position) }
+        }) {
+            val c = Offset(size.width / 2f, 230.dp.toPx()); val r = 210.dp.toPx(); val f = drag ?: frac
+            drawCircle(Brush.radialGradient(listOf(blue.copy(alpha = 0.55f), blue.copy(alpha = 0.12f), Color.Transparent), c, r * 1.1f), r * 1.1f, c)
+            val tl = Offset(c.x - r, c.y - r); val sz = androidx.compose.ui.geometry.Size(2 * r, 2 * r)
+            drawArc(Color(0x40FFFFFF), 210f, 120f, false, tl, sz, style = Stroke(2.dp.toPx(), cap = StrokeCap.Round))
+            drawArc(Color.White, 210f, 120f * f, false, tl, sz, style = Stroke(3.dp.toPx(), cap = StrokeCap.Round))
+            val a = (210f + 120f * f) * PI.toFloat() / 180f
+            drawCircle(Color.White, 7.dp.toPx(), Offset(c.x + r * cos(a), c.y + r * sin(a)))
+        }
+        Column(Modifier.align(Alignment.TopCenter).padding(top = 34.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            DialBtn(36.dp, onLike) {
+                Icon(if (liked) BitChordIcons.HeartFilled else BitChordIcons.Heart, "Thích", Modifier.size(20.dp), tint = if (liked) Color(0xFFB9A8FF) else Color.White)
+            }
+            Text(mochordTime(pos) + " / " + mochordTime(dur), color = Color.White, fontSize = 12.sp)
+        }
+        DialBtn(44.dp, onShuffle, Modifier.align(Alignment.TopStart).padding(start = 36.dp, top = 96.dp)) {
+            Icon(BitChordIcons.Shuffle, "Trộn bài", Modifier.size(20.dp), tint = if (shuffle) Color(0xFF8F9BFF) else Color(0xB3FFFFFF))
+        }
+        DialBtn(44.dp, onRepeat, Modifier.align(Alignment.TopEnd).padding(end = 36.dp, top = 96.dp)) {
+            Icon(BitChordIcons.Repeat, "Lặp lại", Modifier.size(20.dp), tint = if (repeatMode != 0) Color(0xFF8F9BFF) else Color(0xB3FFFFFF))
+            if (repeatMode == 1) Text("1", color = Color.White, fontSize = 9.sp)
+        }
+        Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 24.dp, vertical = 24.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+            DialBtn(56.dp, onPrevious) { Text("⏮\uFE0E", color = Color.White, fontSize = 22.sp) }
+            Box(
+                Modifier.size(116.dp).background(Brush.radialGradient(listOf(blue, blue, Color(0xFF0A0F4D))), CircleShape)
+                    .clip(CircleShape).clickable(onClick = onPlayPause),
+                Alignment.Center,
+            ) {
+                Box(Modifier.size(70.dp).background(Color.White, CircleShape), Alignment.Center) {
+                    Text(if (playing) "❚❚" else "▶", color = Color.Black, fontSize = 22.sp)
+                }
+            }
+            DialBtn(56.dp, onNext) { Text("⏭\uFE0E", color = Color.White, fontSize = 22.sp) }
+        }
+    }
+}
+
+@Composable
+private fun DialBtn(size: Dp, onClick: () -> Unit, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    Box(modifier.size(size).clip(CircleShape).clickable(onClick = onClick), Alignment.Center) { content() }
 }
