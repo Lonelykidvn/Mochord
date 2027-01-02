@@ -76,6 +76,7 @@ class MediaWidgetActions : BroadcastReceiver() {
         // No live or restored queue means the buttons have nothing to control.
         if (mediaItemCount == 0) return
         when (action) {
+            ACTION_REPEAT -> repeatMode = (repeatMode + 2) % 3 // off → all → one
             ACTION_TOGGLE -> if (playWhenReady) {
                 pause()
             } else {
@@ -119,6 +120,7 @@ class MediaWidgetActions : BroadcastReceiver() {
 
     companion object {
 
+        const val ACTION_REPEAT = "com.music.bitchord.widget.REPEAT"
         const val ACTION_TOGGLE = "com.music.bitchord.widget.TOGGLE"
         const val ACTION_NEXT = "com.music.bitchord.widget.NEXT"
         const val ACTION_PREVIOUS = "com.music.bitchord.widget.PREVIOUS"
@@ -137,7 +139,7 @@ class MediaWidgetActions : BroadcastReceiver() {
             )
 
         private val ACTIONS =
-            listOf(ACTION_TOGGLE, ACTION_NEXT, ACTION_PREVIOUS, ACTION_LIKE, ACTION_SHUFFLE)
+            listOf(ACTION_TOGGLE, ACTION_NEXT, ACTION_PREVIOUS, ACTION_LIKE, ACTION_SHUFFLE, ACTION_REPEAT)
 
         private const val REQUEST_BASE = 100
 

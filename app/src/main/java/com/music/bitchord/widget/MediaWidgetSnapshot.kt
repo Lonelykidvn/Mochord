@@ -44,6 +44,10 @@ internal data class MediaWidgetSnapshot(
     val canLike: Boolean = false,
     /** Whether shuffle is on. Drawn by the 4×1 widget's Shuffle. */
     val shuffleEnabled: Boolean = false,
+    val positionMs: Long = 0,
+    val durationMs: Long = 0,
+    val savedAt: Long = 0,
+    val repeatMode: Int = 0,
 ) {
     /** Whether there is a track to draw at all. */
     val hasTrack: Boolean get() = mediaId != null
@@ -72,6 +76,10 @@ internal data class MediaWidgetSnapshot(
                 .putBoolean(KEY_LIKED, snapshot.isLiked)
                 .putBoolean(KEY_CAN_LIKE, snapshot.canLike)
                 .putBoolean(KEY_SHUFFLE, snapshot.shuffleEnabled)
+                .putLong("position", snapshot.positionMs)
+                .putLong("duration", snapshot.durationMs)
+                .putLong("saved_at", snapshot.savedAt)
+                .putInt("repeat", snapshot.repeatMode)
                 .apply()
         }
 
@@ -91,6 +99,10 @@ internal data class MediaWidgetSnapshot(
                     isLiked = prefs.getBoolean(KEY_LIKED, false),
                     canLike = prefs.getBoolean(KEY_CAN_LIKE, false),
                     shuffleEnabled = prefs.getBoolean(KEY_SHUFFLE, false),
+                    positionMs = prefs.getLong("position", 0),
+                    durationMs = prefs.getLong("duration", 0),
+                    savedAt = prefs.getLong("saved_at", 0),
+                    repeatMode = prefs.getInt("repeat", 0),
                 )
             }
             return EMPTY

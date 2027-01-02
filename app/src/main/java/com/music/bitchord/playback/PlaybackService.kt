@@ -1374,6 +1374,7 @@ class PlaybackService : MediaLibraryService() {
             if (reason == Player.DISCONTINUITY_REASON_SEEK) {
                 invalidateQueueUndo()
                 lastSeekAt = SystemClock.elapsedRealtime()
+                publishWidgetState()
                 if (exoPlayer.isPlaying) pushDiscordPresence(exoPlayer)
                 updateLyricSubtitle()
                 // The watch extrapolates its progress ring from the last
@@ -1522,6 +1523,7 @@ class PlaybackService : MediaLibraryService() {
             lastRepeatMode = repeatMode
             speakers.onLocalRepeatChanged(repeatMode)
             player?.let { WearBridge.republish(this@PlaybackService, it) }
+            publishWidgetState()
             // Repeat-one makes the "next" track this one again.
             player?.let { activeLoudness().nextMediaId = nextMediaIdOf(it) }
             // Repeat-all loops the queue as it stands; AutoPlay's tracks are the
@@ -7555,6 +7557,10 @@ class PlaybackService : MediaLibraryService() {
             isLiked = liked,
             canLike = canLike(exoPlayer.currentMediaItem),
             shuffleEnabled = QueueShuffle.enabled.value,
+            positionMs = reported.currentPosition.coerceAtLeast(0),
+            durationMs = reported.duration.coerceAtLeast(0),
+            savedAt = SystemClock.elapsedRealtime(),
+            repeatMode = exoPlayer.repeatMode,
         )
         MediaWidgetSnapshot.save(this, snapshot)
         MediaWidget.refresh(this)
